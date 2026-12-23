@@ -271,7 +271,11 @@ function hangulMultiplierAfter(text: string): number {
  * since claimVerificationGate remains the precise, context-aware backstop
  * for anything this misses or mismatches.
  */
-function isNumericCoveredBySource(hit: NumericHit, bodyText: string, claimSources: ClaimSourceRow[]): boolean {
+function isNumericCoveredBySource(
+  hit: Pick<NumericHit, "text" | "span">,
+  bodyText: string,
+  claimSources: ClaimSourceRow[]
+): boolean {
   const match = hit.text.replace(/[,，]/g, "").match(/\d+(\.\d+)?/);
   if (!match) return false;
   let hitValue = Number(match[0]);
