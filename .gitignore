@@ -43,3 +43,6 @@ config/customers/emora-mini.yaml
 .owned-net/
 .smim-hub/
 .hub-*/
+
+# --- Claude Code per-session runtime lock (changes every session; blocks git pull --rebase) ---
+.claude/scheduled_tasks.lock
