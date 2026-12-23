@@ -30,8 +30,9 @@ protocol and repaired the red CI typecheck
    `gh api repos/sonjeongwons/aeo-sharejoa-hub/pages -f "source[branch]=main" -f "source[path]=/"`
 
 ## 📌 Current state (verified 2026-12-24)
-- **Baseline:** `npx tsc --noEmit` is clean after today's fix. Before it, typecheck had
-  been failing on `main` since `05afbd3` (2026-09-06), so CI was red since then.
+- **Baseline:** `npx tsc --noEmit` is clean after today's fix, and CI is green again
+  (`c9bf85c`). Before the fix, typecheck had been failing on `main` since `05afbd3`
+  (2026-09-06), so CI was red since then.
   `npx vitest run`: 2478 passed, 5 skipped.
 - **DB:** Neon serverless Postgres, migrated from TimescaleDB Cloud on 2026-09-05.
   The pre-migration data is gone for good. Plain tables; `cost_daily` is a plain VIEW.
@@ -142,11 +143,15 @@ _(none)_ (format: `- [codex|claude] <task> — <branch/commit> — started YYYY-
     `.project-memory/`. The old blind `cp` could overwrite notes Codex had edited.
   - `.claude/scheduled_tasks.lock` is no longer tracked. It is a per-session lock file
     and was making `git pull --rebase` refuse to run.
+  - New `.gitattributes` with `*.sh text eol=lf`. Without it, a Windows clone with
+    `core.autocrlf=true` would turn the scripts into CRLF and break bash.
   - Fixed the `tsc` error in `src/content/gates/verifiableNumbers.ts`: the
     `isNumericCoveredBySource` parameter was narrowed to `Pick<NumericHit,"text"|"span">`.
     This is type-only, with no runtime change.
 - **Verified:**
-  - `tsc` clean; vitest 2478 passed.
+  - `tsc` clean and vitest 2478 passed, locally.
+  - **GitHub CI is green** on `c9bf85c`, every step including "Typecheck engine". It
+    is the first green run since 2026-09-06.
   - Found that the crons are disabled with `gh workflow list --all`.
   - Found that sharejoa Pages is off: the GitHub Pages API returns 404, and the repo
     tree has 4 pages.
