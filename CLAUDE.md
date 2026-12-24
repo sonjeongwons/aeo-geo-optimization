@@ -8,6 +8,9 @@ project facts, hard constraints (§0 / §7 / secrets), and commands. Live state 
 `HANDOFF.md`. This file adds only what is specific to Claude Code.
 
 ## Claude-only additions to the session protocol
+Like everything in `AGENTS.md` §0, these steps run **automatically, unprompted**: the
+owner will not remind you.
+
 Claude's auto-memory lives outside the repo, in
 `~/.claude/projects/<path-key>/memory/`, keyed by the local path, so it does not travel
 between PCs. The portable copy is `.project-memory/`, and Codex edits that copy
@@ -24,6 +27,8 @@ directly. So:
   index lines.
 - At START, review Codex's commits (`AGENTS.md` §1, step 5) properly. This is the
   owner's standing request for adversarial cross-checking, so don't rubber-stamp it.
+- At START, also handle the 📨 Mailbox entries in `HANDOFF.md` that are addressed to
+  `claude` or `any`.
 
 ## Owner's standing working-style preferences
 - Run cross-checking (adversarial) reviews on risky changes. When you orchestrate

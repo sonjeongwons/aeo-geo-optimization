@@ -5,7 +5,7 @@ metadata:
   node_type: memory
   type: feedback
   originSessionId: 301efca5-76fe-41dd-b141-0c1710a43f4d
-  modified: 2026-12-23T17:32:20.566Z
+  modified: 2026-12-24T00:45:12.281Z
 ---
 
 On 2026-12-24 the owner said they will now code with **OpenAI Codex and Claude together**.
@@ -36,4 +36,13 @@ context.
 - Codex writes memory notes directly into `.project-memory/`. This is why Claude must
   never blind-`cp` its local memory over the repo copy.
 - Commit trailer: Codex uses `Agent: codex`, and Claude keeps its Co-Authored-By trailer.
+- **The owner will NOT prompt for any of this** (said explicitly on 2026-12-24: "no
+  future instructions, they should do it on their own"). Run START on the first message
+  of every session and END before the final reply of any request that changed files.
+  Committing and pushing to `main` is pre-approved; don't ask. Outward-facing actions
+  (workflow enable, Pages, secrets, prod DB, hub push, email) still need the owner's OK.
+  The rules are codified in `AGENTS.md` §0.
+- **Cross-sharing:** use the 📨 Mailbox in `HANDOFF.md`
+  (`- [date from → to] request`). Handle entries addressed to `claude` or `any` at
+  START, then delete them or reply.
 - Supersedes the older blind-cp mirroring in [[feedback-multipc-git-sync]].

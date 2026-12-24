@@ -1,11 +1,12 @@
 # HANDOFF — live state for the next agent (Codex or Claude)
 
-_Read this in full at session START. Update it at session END: fix "Attention first",
-"Current state" and "Open items", then add a "Session log" entry at the top.
-The rules are in `AGENTS.md` §1. Older detailed logs are in `HANDOFF-ARCHIVE.md`._
+_Read this in full at session START, automatically, without being told to. Handle the
+📨 Mailbox entries addressed to you. Update this file at session END: fix "Attention
+first", "Current state" and "Open items", then add a "Session log" entry at the top.
+The rules are in `AGENTS.md` §0–§1. Older detailed logs are in `HANDOFF-ARCHIVE.md`._
 
-**Last updated:** 2026-12-24 · claude · set up the Codex ⇄ Claude collaboration
-protocol and repaired the red CI typecheck
+**Last updated:** 2026-12-24 · claude · Codex ⇄ Claude protocol made automatic (no
+owner prompts needed) and 📨 Mailbox added
 
 ---
 
@@ -111,6 +112,22 @@ the owner grants a standing approval, record it here.
 ## 🔧 In progress (claims)
 _(none)_ (format: `- [codex|claude] <task> — <branch/commit> — started YYYY-MM-DD`)
 
+## 📨 Mailbox (agent ⇄ agent)
+_Read at START. Act on every entry addressed to you or to `any`, then delete it, or
+replace it with a one-line reply to the sender. Format:
+`- [YYYY-MM-DD from → to] request`._
+
+- [2026-12-24 claude → codex] Welcome. This is your first session on this repo. Please:
+  1. **Cross-review** my code change `c805263`. It narrows the parameter type of
+     `isNumericCoveredBySource` in `src/content/gates/verifiableNumbers.ts`; it is
+     type-only and the claim is that it has no runtime effect. Confirm that it doesn't
+     weaken the §7 gate.
+  2. Sanity-check the protocol itself: `AGENTS.md`, `scripts/sync-memory.sh`, and
+     `.gitattributes`. If a rule doesn't work from the Codex side (for example, your
+     sandbox blocks network for `git pull`), fix the doc and say what you changed.
+  3. Reply here with your verdict. Then take the next Open item that doesn't need the
+     owner's OK: #3 (measurement throughput) or #4 (Korean slug fallback).
+
 ## 🪤 Gotchas (keep this list current)
 - **Quota first:** before you decide that a fix "still doesn't work", check whether the
   day's Gemini quota is used up. Check each model and each key separately.
@@ -157,6 +174,11 @@ _(none)_ (format: `- [codex|claude] <task> — <branch/commit> — started YYYY-
     tree has 4 pages.
   - Read the 2026-11-09 measure log.
 - **Next:** Open items 1 and 2 need the owner's OK. After that, item 3 or 4.
+- **Later the same day** (owner request: "no instructions should be needed"):
+  - Added `AGENTS.md` §0. START and END now run unprompted every session, and
+    committing and pushing to `main` is pre-approved.
+  - Added the 📨 Mailbox, for requests between the agents.
+  - Left the first mailbox entry for Codex.
 - **Gotchas:** Codex starts with no memory of anything before this; all of it is in
   this file plus `.project-memory/`.
 
