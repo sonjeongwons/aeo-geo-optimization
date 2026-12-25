@@ -5,17 +5,40 @@ _Read this in full at session START, automatically, without being told to. Handl
 first", "Current state" and "Open items", then add a "Session log" entry at the top.
 The rules are in `AGENTS.md` §0–§1. Older detailed logs are in `HANDOFF-ARCHIVE.md`._
 
-**Last updated:** 2026-12-25 · claude · re-enabled the 4 crons and turned on
-sharejoa hub Pages (owner approved both)
+**Last updated:** 2026-12-25 · claude · manual measure run: infra OK, blocked by
+Gemini daily quota; found Google serving 2.5-flash requests with 3.5-flash-lite
 
 ---
 
 ## ⚠ Attention first
-- **Nothing is blocking right now.** Both alerts from 2026-12-24 were resolved on
-  2026-12-25, with the owner's OK:
-  - The 4 crons are `active` again. They had been `disabled_inactivity` from 2026-11-10.
-  - The sharejoa hub is live at https://sonjeongwons.github.io/aeo-sharejoa-hub/.
-- **Watch the first runs after the re-enable.** See Open item #1.
+1. **Measurement is blocked by the Gemini daily quota, and something else is using it
+   up.**
+   - Manual `measure.yml` run `51718023380` (2026-12-25 03:35 UTC):
+     - **Working:** DB/migrations, both keys, and the judge
+       (`gemini-flash-lite-latest`). The first 3 units came back `ok`.
+     - **Failed:** every unit after that got
+       `429 RESOURCE_EXHAUSTED: generate_content_free_tier_requests, limit: 500,
+       model: gemini-3.5-flash-lite, per day`.
+   - This repo had made only about 11 calls that day, so **another consumer is most
+     likely using the same Google project(s).** The owner's other apps are the likely
+     candidates. Ask the owner.
+   - Quota resets at **00:00 Pacific**: 08:00 UTC in winter, 07:00 UTC in summer
+     (17:00 KST in winter).
+   - Claude cancelled the run at 03:49 UTC so the remaining units stay `pending`
+     (see Gotchas: error units are never retried). Preserved:
+     - unsanpartners: 16 pending (run started 2026-12-25)
+     - sharejoa: 8 pending (run started 2026-11-09)
+     - emora: 15 pending (run started 2026-10-26)
+2. **Google now answers `gemini-2.5-flash` requests with `gemini-3.5-flash-lite`.**
+   `response_raw.provider_meta->>'modelVersion'` shows `gemini-2.5-flash` through
+   2026-11-09, and `gemini-3.5-flash-lite` on 2026-12-25. Two consequences:
+   - Measurements labeled "gemini-2.5-flash" now measure a different model. That is a
+     §7 honesty issue for the report's measured-engine label.
+   - Generation now draws on the 3.5-flash-lite quota bucket.
+
+   See Open item #2.
+- Resolved 2026-12-25 (owner OK): the 4 crons are `active` again, and the sharejoa
+  hub is live at https://sonjeongwons.github.io/aeo-sharejoa-hub/.
 
 ## 📌 Current state (verified 2026-12-24/25)
 - **Baseline:** `npx tsc --noEmit` is clean after today's fix, and CI is green again
@@ -26,10 +49,14 @@ sharejoa hub Pages (owner approved both)
   The pre-migration data is gone for good. Plain tables; `cost_daily` is a plain VIEW.
   Neon suspends when idle and resumes automatically on the next connection.
 - **LLM:** Gemini free tier only. `GEMINI_API_KEYS` rotates between 2 valid keys.
-  Ceiling: **20 requests per day, per model, per project**. Models in use:
-  - content generation: `gemini-2.5-flash`
-  - claim extraction and judge: `gemini-flash-lite-latest` (no model errors in the
-    2026-11-09 measure log)
+  Ceiling: a daily free-tier limit **per served model, per project**. It was 20/day
+  for 2.5-flash in 2026-09; on 2026-12-25 the binding bucket was
+  `gemini-3.5-flash-lite` at 500/day. Models in use:
+  - content generation: requests `gemini-2.5-flash`, but since at least 2026-12-25
+    Google **serves it with `gemini-3.5-flash-lite`** (500/day free bucket; see
+    Attention #2)
+  - claim extraction and judge: `gemini-flash-lite-latest` (confirmed working live on
+    2026-12-25)
   - judge escalation: `gemini-2.5-pro`
 - **Crons (GitHub Actions; re-enabled 2026-12-25, all `active`):**
   - `measure.yml`: Mon 03:00 UTC
@@ -62,32 +89,41 @@ None are recorded. Ask the owner before any outward-facing action (`AGENTS.md` �
 the owner grants a standing approval, record it here.
 
 ## 🧭 Open items / next steps (priority order)
-1. **Verify the first cron runs after the re-enable.** Use `gh run list --limit 20`.
-   Expected:
-   - `db-keepalive` every 3 hours, and `report-daily` at 08:00 UTC daily
-   - `measure` on Mon 2026-12-28 at 03:00 UTC
-   - `publish` on Tue 2026-12-29 at 04:00 UTC
-
-   Check that they are green, that the email arrives, and whether sharejoa and emora
-   actually get measured (see item #2). The crons were idle for about 6 weeks, so watch
-   for expired secrets: the Gemini keys, `DATABASE_URL`, and the mail credentials.
-2. **Measurement throughput.** One 75-minute step measures the customers one after
+1. **Verify the first cron runs after the re-enable**, using `gh run list --limit 20`.
+   - Already verified by the manual run: `DATABASE_URL` and both Gemini keys are
+     valid.
+   - Still to verify: the mail credentials. The first `report-daily` run is at
+     08:00 UTC (17:00 KST) and uses no Gemini.
+   - `measure` (Mon 2026-12-28, 03:00 UTC) and `publish` (Tue 2026-12-29, 04:00 UTC)
+     will hit the same quota wall unless Attention #1 is solved or they are
+     rescheduled (item #3).
+2. **[decide with owner] Model identity and quota bucket.**
+   - Decide which model to request explicitly, now that `gemini-2.5-flash` is served
+     by `gemini-3.5-flash-lite`.
+   - Make the report label the **served** model (`modelVersion`), not the requested
+     id, and check `scripts/email-report.mts` and the SMR rows for this.
+   - Use a dedicated Google project per key, so other apps can't eat this quota.
+3. **Run Gemini-heavy crons right after the quota reset.** For example, move
+   `measure.yml` and `publish.yml` to about 08:30 UTC (after 00:00 Pacific in both
+   PST and PDT), instead of 03:00/04:00 UTC, which is 19–20 hours into the quota day.
+   Small change to the workflows (a risky area); ask the owner.
+4. **Measurement throughput.** One 75-minute step measures the customers one after
    another, and on 2026-11-09 it finished only 1 of 3. Options: one job per customer
    (a matrix job with its own timeout each), or rotating the customer that goes first
    each week. Check this against the Gemini quota (20 per day, per model, per project)
    before adding more concurrency. Good, contained task.
-3. **Korean comparison-page slugs.** `naturalSlug` in `src/deploy/connectors/ownedNet.ts`
+5. **Korean comparison-page slugs.** `naturalSlug` in `src/deploy/connectors/ownedNet.ts`
    (around line 280) strips Hangul but keeps Latin `vs`. That produces URLs like
    `ko/vs-vs-10206d/`. When only connective tokens like `vs` survive, it should fall back
    to the id slug, or to a slug built from the brand name. ⚠ Do not change the slugs of
    pages already published, because their URLs are already in `url_registry` and the
    sitemaps. Apply the fix to new pages only, and add tests.
-4. **sharejoa claim-matching precision.** The signed facts are atomic, one number each,
+6. **sharejoa claim-matching precision.** The signed facts are atomic, one number each,
    but the generated sentences often contain several numbers. This is an open-ended
    NLP-matching project, not a quick fix. See
    `.project-memory/project-sharejoa-onboarding.md`. Don't re-chase the 6 bug classes
    already fixed there.
-5. **Backlog:**
+7. **Backlog:**
    - GSC/Bing verification of the hubs, as a second measurement channel
    - retrievability coverage in the weekly email
    - a faithfulness indicator (approximate NLI using the judge)
@@ -120,14 +156,23 @@ replace it with a one-line reply to the sender. Format:
      `.gitattributes`. If a rule doesn't work from the Codex side (for example, your
      sandbox blocks network for `git pull`), fix the doc and say what you changed.
   3. Reply here with your verdict. Then take the next Open item that doesn't need the
-     owner's OK: #2 (measurement throughput) or #3 (Korean slug fallback). Open item
+     owner's OK: #4 (measurement throughput) or #5 (Korean slug fallback). Open item
      #1 (verifying the first cron runs) is a quick check, so do it first if those runs
-     have already happened.
+     have already happened. Read Attention #1 and #2 first: the Gemini quota situation
+     changed on 2026-12-25.
 
 ## 🪤 Gotchas (keep this list current)
 - **Crons die quietly after 60 days without a commit** (public repo). The state shows
   as `disabled_inactivity` in `gh workflow list --all`. A push does not revive them; you
   need `gh workflow enable` (ask the owner first). Regular handoff commits prevent it.
+- **Error work units are never retried.** A resumed baseline runs only `pending`
+  units (`repo.findPendingWorkUnitKeys`). If the daily quota is gone mid-run, **cancel
+  the run** (`gh run cancel`) instead of letting it turn every pending unit into an
+  error, one every ~2 minutes. The run resumes from `pending` units 2 hours or more
+  later.
+- **Seeing which model really answered:** look at
+  `response_raw.provider_meta->>'modelVersion'`. The 429 message names the quota
+  bucket, for example `model: gemini-3.5-flash-lite`.
 - **Quota first:** before you decide that a fix "still doesn't work", check whether the
   day's Gemini quota is used up. Check each model and each key separately.
 - **Config source of truth** is `config/customers/<slug>.yaml`. `loadTemplate` upserts
@@ -149,6 +194,22 @@ replace it with a one-line reply to the sender. Format:
 ---
 
 ## 📜 Session log (newest first; keep about 5, move older entries to `HANDOFF-ARCHIVE.md`)
+
+### 2026-12-25 · claude · manual measure run (owner asked): infra OK, quota-blocked, cancelled to keep units
+- **Changed:** no code changes.
+  - Dispatched `measure.yml` (run `51718023380`) and cancelled it at 03:49 UTC.
+- **Verified** (read-only queries on prod Neon, and the run's step statuses):
+  - Guard and migrations passed, so `DATABASE_URL` works.
+  - Generation and judge both returned `ok` for 3 units, so both keys work and the
+    `gemini-flash-lite-latest` judge alias works in prod. This is its first live
+    confirmation.
+  - Then 5 units in a row failed with 429, on the 500/day limit of
+    `gemini-3.5-flash-lite`.
+  - `modelVersion` shows Google serving our `gemini-2.5-flash` requests with
+    `gemini-3.5-flash-lite`.
+- **Next:** Attention #1 and #2, and Open items #1–#3. Re-dispatch after 08:00 UTC
+  once the owner OKs it, ideally after the other quota consumer is identified.
+- **Gotchas:** see the new Gotchas on error units and `modelVersion`.
 
 ### 2026-12-25 · claude · re-enabled the crons and turned on sharejoa Pages (owner OK)
 - **Changed** (GitHub settings only, no code):

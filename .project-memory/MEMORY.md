@@ -16,4 +16,5 @@
 - [Reference: Gemini multi-key rotation](reference-gemini-multikey.md) — GEMINI_API_KEYS round-robin + key-format lesson + model-deprecation fix + per-model daily quota
 - [Project: GitHub Actions billing](project-github-actions-billing.md) — repo made PUBLIC 2026-09-06 to fix an Actions-minutes billing block
 - [Codex ⇄ Claude collaboration](feedback-codex-collaboration.md) — 2026-12-24 owner directive: Codex and Claude take turns, AUTOMATICALLY (no owner prompts); AGENTS.md §0; pull, HANDOFF, 📨 Mailbox, cross-review at START; HANDOFF + memory + push at END
+- [Reference: Gemini served model + quota](reference-gemini-served-model-and-quota.md) — 2026-12-25: 2.5-flash requests served by 3.5-flash-lite (500/day, used up by another consumer); error units never retried, so cancel quota-dead runs
 - [Reference: Actions cron inactivity](reference-actions-cron-inactivity.md) — crons auto-disable after 60 days without commits (hit ~2026-11-10, re-enabled 2026-12-25); a push doesn't re-enable them, use gh workflow enable
