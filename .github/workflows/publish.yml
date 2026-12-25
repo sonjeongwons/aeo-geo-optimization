@@ -12,7 +12,9 @@ name: Auto-publish owned-net (scheduled)
 # Until these are set, scheduled runs are a green no-op (guard exits early).
 on:
   schedule:
-    - cron: "0 4 * * 2" # 04:00 UTC every Tuesday (offset from the Monday measure cron)
+    # 08:30 UTC Tuesday = 17:30 KST. That is just after the Gemini free-tier daily reset
+    # (00:00 Pacific), on a different quota day from Monday's measure run.
+    - cron: "30 8 * * 2"
   workflow_dispatch:
     inputs:
       customer:

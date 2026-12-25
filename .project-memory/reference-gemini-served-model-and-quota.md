@@ -5,7 +5,7 @@ metadata:
   node_type: memory
   type: reference
   originSessionId: 301efca5-76fe-41dd-b141-0c1710a43f4d
-  modified: 2026-12-25T03:51:20.945Z
+  modified: 2026-12-25T04:24:15.268Z
 ---
 
 Found during a manual `measure.yml` run on 2026-12-25 (run `51718023380`):
@@ -25,8 +25,14 @@ Found during a manual `measure.yml` run on 2026-12-25 (run `51718023380`):
   the Google project(s); the owner's other apps are suspected but not verified.
   Fix: give this repo's keys their own projects ([[reference-gemini-multikey]]).
 - **Reset at 00:00 Pacific:** 08:00 UTC in winter, 07:00 UTC in summer. The 429 says
-  "Please retry in Xh". The cron times (Mon 03:00 UTC measure, Tue 04:00 UTC publish)
-  fall 19–20 hours into the quota day, which is the worst possible time.
+  "Please retry in Xh". The crons used to run 19–20 hours into the quota day (Mon
+  03:00 UTC measure, Tue 04:00 UTC publish). With the owner's OK, on 2026-12-25 they
+  were moved to **Mon and Tue 08:30 UTC**, just after the reset.
+- **Key#2 is dead: `402 Your prepayment credits are depleted`.** Its project uses AI
+  Studio prepaid billing with no credit left. The 402 body has
+  `status: RESOURCE_EXHAUSTED`, which matches `GeminiAdapter._RL_RE`, so the adapter
+  fails over to the next key and doesn't burn the unit. That means the rotation is
+  effectively down to 1 key until the owner tops it up or replaces it.
 - **Error work units are permanent.** A resumed baseline runs only `pending` units
   (`repo.findPendingWorkUnitKeys`). A run whose quota is gone turns one pending unit
   into an error about every 2 minutes. **Cancel it** (`gh run cancel`) to keep the

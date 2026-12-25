@@ -9,7 +9,11 @@ name: Measurement cycle (scheduled)
 # Search-tool spend); the per-customer weekly_usd_cap bounds token spend.
 on:
   schedule:
-    - cron: "0 3 * * 1" # 03:00 UTC every Monday (weekly baseline)
+    # 08:30 UTC Monday = 17:30 KST. Gemini free-tier daily quota resets at 00:00
+    # Pacific (08:00 UTC in PST, 07:00 UTC in PDT), so this runs just after the reset
+    # with the whole day's quota available. The old 03:00 UTC slot was 19-20h into
+    # the quota day and kept hitting 429s.
+    - cron: "30 8 * * 1"
   workflow_dispatch:
     inputs:
       customer:

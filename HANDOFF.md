@@ -5,8 +5,9 @@ _Read this in full at session START, automatically, without being told to. Handl
 first", "Current state" and "Open items", then add a "Session log" entry at the top.
 The rules are in `AGENTS.md` §0–§1. Older detailed logs are in `HANDOFF-ARCHIVE.md`._
 
-**Last updated:** 2026-12-25 · claude · manual measure run: infra OK, blocked by
-Gemini daily quota; found Google serving 2.5-flash requests with 3.5-flash-lite
+**Last updated:** 2026-12-25 · claude · moved measure/publish crons to 08:30 UTC (just
+after the quota reset); Gemini key#2 found dead (402); a re-run was scheduled for 08:05
+UTC today
 
 ---
 
@@ -24,6 +25,21 @@ Gemini daily quota; found Google serving 2.5-flash requests with 3.5-flash-lite
      candidates. Ask the owner.
    - Quota resets at **00:00 Pacific**: 08:00 UTC in winter, 07:00 UTC in summer
      (17:00 KST in winter).
+   - **Key status, probed 2026-12-25 04:2x UTC:**
+     - key#1: 429, daily quota used up, retry at 08:00 UTC.
+     - **key#2: `402 Your prepayment credits are depleted`**. Its project is on AI
+       Studio prepaid billing with no credit left. The owner must top it up, or
+       replace it with a free-tier key from a separate project.
+     - The 402 response carries `status: RESOURCE_EXHAUSTED`, so the adapter's
+       `_RL_RE` treats it like a rate limit and fails over to key#1. It does not burn
+       units. In effect, measurement currently runs on **one key**.
+   - **Re-run scheduled for today, 08:05 UTC (17:05 KST),** by Claude as a background
+     job on the owner's PC (`scratchpad/delayed-measure.sh`).
+     - It probes the keys first and dispatches `measure.yml` only if one answers OK.
+       Otherwise it retries at 08:15 and 08:25, then gives up without dispatching.
+     - It only runs while that Claude session and the PC stay up. If neither ran, the
+       next automatic run is Mon 2026-12-28 08:30 UTC.
+     - Check with `gh run list --workflow measure.yml`.
    - Claude cancelled the run at 03:49 UTC so the remaining units stay `pending`
      (see Gotchas: error units are never retried). Preserved:
      - unsanpartners: 16 pending (run started 2026-12-25)
@@ -59,8 +75,9 @@ Gemini daily quota; found Google serving 2.5-flash requests with 3.5-flash-lite
     2026-12-25)
   - judge escalation: `gemini-2.5-pro`
 - **Crons (GitHub Actions; re-enabled 2026-12-25, all `active`):**
-  - `measure.yml`: Mon 03:00 UTC
-  - `publish.yml`: Tue 04:00 UTC
+  - `measure.yml`: Mon 08:30 UTC (17:30 KST). Moved from 03:00 UTC on 2026-12-25 to
+    run just after the quota reset.
+  - `publish.yml`: Tue 08:30 UTC (17:30 KST). Moved from 04:00 UTC on 2026-12-25.
   - `report-daily.yml`: daily 08:00 UTC (17:00 KST)
   - `db-keepalive.yml`: every 3 hours
   - `ci.yml`: runs on push
@@ -94,19 +111,23 @@ the owner grants a standing approval, record it here.
      valid.
    - Still to verify: the mail credentials. The first `report-daily` run is at
      08:00 UTC (17:00 KST) and uses no Gemini.
-   - `measure` (Mon 2026-12-28, 03:00 UTC) and `publish` (Tue 2026-12-29, 04:00 UTC)
-     will hit the same quota wall unless Attention #1 is solved or they are
-     rescheduled (item #3).
+   - Check the result of today's scheduled re-run (Attention #1).
+   - Check `measure` on Mon 2026-12-28 at 08:30 UTC and `publish` on Tue 2026-12-29 at
+     08:30 UTC. Both now run right after the quota reset. If they still hit 429 early
+     in the quota day, the other consumer is burning the quota as soon as it resets
+     (Attention #1).
 2. **[decide with owner] Model identity and quota bucket.**
    - Decide which model to request explicitly, now that `gemini-2.5-flash` is served
      by `gemini-3.5-flash-lite`.
    - Make the report label the **served** model (`modelVersion`), not the requested
      id, and check `scripts/email-report.mts` and the SMR rows for this.
    - Use a dedicated Google project per key, so other apps can't eat this quota.
-3. **Run Gemini-heavy crons right after the quota reset.** For example, move
-   `measure.yml` and `publish.yml` to about 08:30 UTC (after 00:00 Pacific in both
-   PST and PDT), instead of 03:00/04:00 UTC, which is 19–20 hours into the quota day.
-   Small change to the workflows (a risky area); ask the owner.
+3. **[owner] Fix Gemini key#2 (402, prepaid credits depleted).** Top it up, or put a
+   free-tier key from its own Google project into `GEMINI_API_KEYS`:
+   edit `.env` → run `bash scripts/sync-env.sh encrypt` → run
+   `gh secret set GEMINI_API_KEYS`. Until then measurement runs on one key.
+   (The previous item #3, moving the crons to just after the reset, was done on
+   2026-12-25.)
 4. **Measurement throughput.** One 75-minute step measures the customers one after
    another, and on 2026-11-09 it finished only 1 of 3. Options: one job per customer
    (a matrix job with its own timeout each), or rotating the customer that goes first
@@ -194,6 +215,23 @@ replace it with a one-line reply to the sender. Format:
 ---
 
 ## 📜 Session log (newest first; keep about 5, move older entries to `HANDOFF-ARCHIVE.md`)
+
+### 2026-12-25 · claude · crons moved to just after the quota reset; key#2 dead; re-run scheduled
+- **Changed:**
+  - `measure.yml` cron `0 3 * * 1` → `30 8 * * 1`.
+  - `publish.yml` cron `0 4 * * 2` → `30 8 * * 2`.
+  - Both have comments explaining the 00:00 Pacific reset. Owner OK'd this.
+- **Verified:**
+  - Both workflow files parse (js-yaml), with the new schedules and the inputs
+    unchanged.
+  - Probed both keys with 1 tiny request each: key#1 gets 429 (daily, resets 08:00
+    UTC); key#2 gets 402 "prepayment credits depleted".
+  - Read `GeminiAdapter._call`: the 402 matches `_RL_RE`, through `RESOURCE_EXHAUSTED`,
+    so the adapter fails over instead of erroring the unit.
+- **Pending:** today's background re-run at 08:05 UTC (Attention #1). The owner asked
+  for an immediate re-run; it can't succeed before the reset, so it was deferred to
+  just after it.
+- **Next:** Open items #1–#3.
 
 ### 2026-12-25 · claude · manual measure run (owner asked): infra OK, quota-blocked, cancelled to keep units
 - **Changed:** no code changes.
