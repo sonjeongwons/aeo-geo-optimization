@@ -5,7 +5,7 @@ metadata:
   node_type: memory
   type: reference
   originSessionId: 301efca5-76fe-41dd-b141-0c1710a43f4d
-  modified: 2026-12-23T17:32:26.202Z
+  modified: 2026-12-25T01:14:10.134Z
 ---
 
 GitHub disables `schedule:` workflows on a **public** repo when the repo has had no
@@ -29,3 +29,8 @@ commits for 60 days. This repo has been public since 2026-09-06
 - To prevent: keep committing at least once every 60 days. The regular Codex/Claude
   handoff commits ([[feedback-codex-collaboration]]) do this.
 - A green `gh run list` can be misleading: no runs at all is a failure mode too.
+
+**Resolved 2026-12-25:** with the owner's OK, all 4 were re-enabled via
+`gh workflow enable`, and `gh workflow list --all` showed every workflow `active`. The
+first scheduled runs afterwards still had to be checked, since secrets may have
+expired during the 6 weeks the crons were idle.

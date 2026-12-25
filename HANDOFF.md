@@ -5,32 +5,19 @@ _Read this in full at session START, automatically, without being told to. Handl
 first", "Current state" and "Open items", then add a "Session log" entry at the top.
 The rules are in `AGENTS.md` §0–§1. Older detailed logs are in `HANDOFF-ARCHIVE.md`._
 
-**Last updated:** 2026-12-24 · claude · Codex ⇄ Claude protocol made automatic (no
-owner prompts needed) and 📨 Mailbox added
+**Last updated:** 2026-12-25 · claude · re-enabled the 4 crons and turned on
+sharejoa hub Pages (owner approved both)
 
 ---
 
 ## ⚠ Attention first
-1. **All 4 scheduled workflows are DISABLED (`disabled_inactivity`).** GitHub turns off
-   cron workflows on a public repo after 60 days without a commit. The last commit
-   before today was 2026-09-08, and the last cron run was 2026-11-10. Since then nothing
-   has been measured, published, or emailed. **A new push does not turn them back on.**
-   Re-enabling needs the owner's OK, because it starts Gemini spend, hub pushes, and
-   daily email:
-   ```bash
-   gh workflow enable measure.yml; gh workflow enable publish.yml
-   gh workflow enable report-daily.yml; gh workflow enable db-keepalive.yml
-   gh workflow list --all   # all should show "active"
-   ```
-   To prevent it: any gap of 60 days without a commit disables them again. Regular
-   commits, such as handoffs, keep the repo active.
-2. **The sharejoa hub has 4 published pages but GitHub Pages is NOT enabled**, so the
-   site returns 404. The pages were pushed to `sonjeongwons/aeo-sharejoa-hub` `main` on
-   2026-11-03: 2 definition pages and 2 comparison pages. Enabling Pages needs the
-   owner's OK:
-   `gh api repos/sonjeongwons/aeo-sharejoa-hub/pages -f "source[branch]=main" -f "source[path]=/"`
+- **Nothing is blocking right now.** Both alerts from 2026-12-24 were resolved on
+  2026-12-25, with the owner's OK:
+  - The 4 crons are `active` again. They had been `disabled_inactivity` from 2026-11-10.
+  - The sharejoa hub is live at https://sonjeongwons.github.io/aeo-sharejoa-hub/.
+- **Watch the first runs after the re-enable.** See Open item #1.
 
-## 📌 Current state (verified 2026-12-24)
+## 📌 Current state (verified 2026-12-24/25)
 - **Baseline:** `npx tsc --noEmit` is clean after today's fix, and CI is green again
   (`c9bf85c`). Before the fix, typecheck had been failing on `main` since `05afbd3`
   (2026-09-06), so CI was red since then.
@@ -44,7 +31,7 @@ owner prompts needed) and 📨 Mailbox added
   - claim extraction and judge: `gemini-flash-lite-latest` (no model errors in the
     2026-11-09 measure log)
   - judge escalation: `gemini-2.5-pro`
-- **Crons (GitHub Actions; disabled right now, see above):**
+- **Crons (GitHub Actions; re-enabled 2026-12-25, all `active`):**
   - `measure.yml`: Mon 03:00 UTC
   - `publish.yml`: Tue 04:00 UTC
   - `report-daily.yml`: daily 08:00 UTC (17:00 KST)
@@ -61,7 +48,7 @@ owner prompts needed) and 📨 Mailbox added
 |---|---|---|---|---|---|
 | `emora` | `768167a5-6c1f-4d0a-8cf8-33a0e6f4eb41` | ai-character-chat | en+ko | `aeo-owned-net-hub` | live; sitemap has 54 URLs; last hub push 2026-10-27 |
 | `unsanpartners` | `41b57266-1796-4ac5-92a9-395420d891de` | auto-repair-matchmaking | ko | `aeo-unsanpartners-hub` | live; sitemap has 37 URLs; last push 2026-11-10 |
-| `sharejoa` | `2264f4a3-0aa5-4054-a6c8-e16313326be1` | subscription-sharing | ko | `aeo-sharejoa-hub` | 4 pages pushed; **Pages off** |
+| `sharejoa` | `2264f4a3-0aa5-4054-a6c8-e16313326be1` | subscription-sharing | ko | `aeo-sharejoa-hub` | live since 2026-12-25 (Pages enabled); sitemap has 4 URLs; last push 2026-11-03 |
 | `smimdate` | — (not on Neon) | rotation-dating | ko | `aeo-smim-hub` | dormant; owner dropped it 2026-09-05 |
 
 - The customer roster lives in 3 places: `measure.yml` CUSTOMERS, `publish.yml` CONFIGS
@@ -75,25 +62,32 @@ None are recorded. Ask the owner before any outward-facing action (`AGENTS.md` �
 the owner grants a standing approval, record it here.
 
 ## 🧭 Open items / next steps (priority order)
-1. **[owner OK needed]** Re-enable the 4 crons (Attention #1).
-2. **[owner OK needed]** Enable Pages for the sharejoa hub (Attention #2).
-3. **Measurement throughput.** One 75-minute step measures the customers one after
+1. **Verify the first cron runs after the re-enable.** Use `gh run list --limit 20`.
+   Expected:
+   - `db-keepalive` every 3 hours, and `report-daily` at 08:00 UTC daily
+   - `measure` on Mon 2026-12-28 at 03:00 UTC
+   - `publish` on Tue 2026-12-29 at 04:00 UTC
+
+   Check that they are green, that the email arrives, and whether sharejoa and emora
+   actually get measured (see item #2). The crons were idle for about 6 weeks, so watch
+   for expired secrets: the Gemini keys, `DATABASE_URL`, and the mail credentials.
+2. **Measurement throughput.** One 75-minute step measures the customers one after
    another, and on 2026-11-09 it finished only 1 of 3. Options: one job per customer
    (a matrix job with its own timeout each), or rotating the customer that goes first
    each week. Check this against the Gemini quota (20 per day, per model, per project)
    before adding more concurrency. Good, contained task.
-4. **Korean comparison-page slugs.** `naturalSlug` in `src/deploy/connectors/ownedNet.ts`
+3. **Korean comparison-page slugs.** `naturalSlug` in `src/deploy/connectors/ownedNet.ts`
    (around line 280) strips Hangul but keeps Latin `vs`. That produces URLs like
    `ko/vs-vs-10206d/`. When only connective tokens like `vs` survive, it should fall back
    to the id slug, or to a slug built from the brand name. ⚠ Do not change the slugs of
    pages already published, because their URLs are already in `url_registry` and the
    sitemaps. Apply the fix to new pages only, and add tests.
-5. **sharejoa claim-matching precision.** The signed facts are atomic, one number each,
+4. **sharejoa claim-matching precision.** The signed facts are atomic, one number each,
    but the generated sentences often contain several numbers. This is an open-ended
    NLP-matching project, not a quick fix. See
    `.project-memory/project-sharejoa-onboarding.md`. Don't re-chase the 6 bug classes
    already fixed there.
-6. **Backlog:**
+5. **Backlog:**
    - GSC/Bing verification of the hubs, as a second measurement channel
    - retrievability coverage in the weekly email
    - a faithfulness indicator (approximate NLI using the judge)
@@ -126,9 +120,14 @@ replace it with a one-line reply to the sender. Format:
      `.gitattributes`. If a rule doesn't work from the Codex side (for example, your
      sandbox blocks network for `git pull`), fix the doc and say what you changed.
   3. Reply here with your verdict. Then take the next Open item that doesn't need the
-     owner's OK: #3 (measurement throughput) or #4 (Korean slug fallback).
+     owner's OK: #2 (measurement throughput) or #3 (Korean slug fallback). Open item
+     #1 (verifying the first cron runs) is a quick check, so do it first if those runs
+     have already happened.
 
 ## 🪤 Gotchas (keep this list current)
+- **Crons die quietly after 60 days without a commit** (public repo). The state shows
+  as `disabled_inactivity` in `gh workflow list --all`. A push does not revive them; you
+  need `gh workflow enable` (ask the owner first). Regular handoff commits prevent it.
 - **Quota first:** before you decide that a fix "still doesn't work", check whether the
   day's Gemini quota is used up. Check each model and each key separately.
 - **Config source of truth** is `config/customers/<slug>.yaml`. `loadTemplate` upserts
@@ -150,6 +149,19 @@ replace it with a one-line reply to the sender. Format:
 ---
 
 ## 📜 Session log (newest first; keep about 5, move older entries to `HANDOFF-ARCHIVE.md`)
+
+### 2026-12-25 · claude · re-enabled the crons and turned on sharejoa Pages (owner OK)
+- **Changed** (GitHub settings only, no code):
+  - `gh workflow enable` for `measure.yml`, `publish.yml`, `report-daily.yml` and
+    `db-keepalive.yml`.
+  - Enabled GitHub Pages on `sonjeongwons/aeo-sharejoa-hub` (`main`, `/`).
+- **Verified:**
+  - `gh workflow list --all` shows all 6 workflows `active`.
+  - The sharejoa Pages API reports `built`.
+  - The hub root, `ko/sharejoa-core-definition-4ac147/` and `sitemap.xml` all return
+    HTTP 200, and the sitemap has 4 URLs.
+- **Not yet verified:** the first scheduled runs after the re-enable. See Open item #1.
+- **Next:** Open item #1, then #2 or #3. Codex has a pending 📨 Mailbox entry.
 
 ### 2026-12-24 · claude · Codex ⇄ Claude collaboration protocol + CI typecheck repair
 - **Changed:**

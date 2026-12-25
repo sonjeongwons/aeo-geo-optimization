@@ -5,7 +5,7 @@ metadata:
   node_type: memory
   type: project
   originSessionId: b289ea83-61ef-4d5d-9831-12cbbdc22c47
-  modified: 2026-12-23T17:32:38.184Z
+  modified: 2026-12-25T01:14:13.173Z
 ---
 
 Owner directed onboarding of **sharejoa.kr** (쉐어조아 — a YouTube Premium
@@ -131,9 +131,10 @@ same-session given diminishing returns and quota cost.
 - 2 comparison pages, whose slugs came out as `ko/vs-vs-10206d/` and
   `ko/vs-vs-vs-165957/` (Hangul-stripping slug bug, logged in HANDOFF Open items)
 
-GitHub Pages is still NOT enabled, so the GitHub Pages API returns 404 and the site
-isn't served. It is waiting on the owner's OK to run
-`gh api repos/sonjeongwons/aeo-sharejoa-hub/pages -f "source[branch]=main" -f "source[path]=/"`.
+**2026-12-25: GitHub Pages enabled** (with the owner's OK, `main` branch, `/` path).
+The hub is live at https://sonjeongwons.github.io/aeo-sharejoa-hub/. The Pages build
+reported `built`; the root, a definition page and `sitemap.xml` all returned HTTP 200,
+and the sitemap listed 4 URLs.
 
 How to apply: don't re-chase ANY of the six fixed classes for sharejoa — all
 closed and verified individually. Expect sharejoa's pass rate to accumulate
